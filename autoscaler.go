@@ -5,6 +5,10 @@ import (
 	"time"
 )
 
+const scaleDownCooldownAfterScaleUp = 60 * time.Second
+
+var scaleDownBlockedUntil time.Time
+
 func StartAutoscaler() {
 	go func() {
 		fmt.Println("[AUTOSCALER] Autoscaler iniciado")
@@ -27,6 +31,13 @@ func StartAutoscaler() {
 			scalingMu.Lock()
 			if scalingInProgress {
 				fmt.Println("[AUTOSCALER] Scaling en progreso, saltando evaluación")
+				scalingMu.Unlock()
+				continue
+			}
+
+			if time.Now().Before(scaleDownBlockedUntil) {
+				remaining := time.Until(scaleDownBlockedUntil).Round(time.Second)
+				fmt.Printf("[AUTOSCALER] Cooldown post-scale-up activo (%s restantes), saltando evaluación\n", remaining)
 				scalingMu.Unlock()
 				continue
 			}
@@ -123,6 +134,11 @@ func autoscaleUp(lbID, lbName string, globalAvg, upper float64) {
 		LogError("Autoscaler: fallo creando servidor " + srvName + ": " + err.Error())
 		return
 	}
+
+	scalingMu.Lock()
+	scaleDownBlockedUntil = time.Now().Add(scaleDownCooldownAfterScaleUp)
+	scalingMu.Unlock()
+	LogInfo(fmt.Sprintf("Autoscaler: cooldown post-scale-up activado por %ds", int(scaleDownCooldownAfterScaleUp.Seconds())))
 
 	LogInfo("Autoscaler agrego " + srvName)
 }
