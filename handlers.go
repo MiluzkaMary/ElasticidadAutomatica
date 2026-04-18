@@ -595,11 +595,11 @@ func simulateLoad(w http.ResponseWriter, serverID string) {
 	}
 	defer client.Close()
 
-	if _, err := RunSSHCommand(client, "which stress-ng || apt-get install -y stress-ng"); err != nil {
+	if _, err := RunSSHCommand(client, "command -v stress-ng >/dev/null 2>&1 || apt-get install -y stress-ng"); err != nil {
 		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed installing stress-ng"})
 		return
 	}
-	if _, err := RunSSHCommand(client, "nohup stress-ng --cpu 2 --timeout 120s > /dev/null 2>&1 &"); err != nil {
+	if _, err := RunSSHCommand(client, "nohup stress-ng --cpu 1 --cpu-load 85 --timeout 180s > /dev/null 2>&1 &"); err != nil {
 		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed starting stress-ng"})
 		return
 	}
@@ -641,9 +641,8 @@ func stopSimulateLoad(w http.ResponseWriter, serverID string) {
 	}
 	defer client.Close()
 
-	if _, err := RunSSHCommand(client, "pkill stress-ng"); err != nil {
-		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed stopping stress-ng"})
-		return
+	if _, err := RunSSHCommand(client, "pkill -f stress-ng >/dev/null 2>&1 || true; killall -q stress-ng >/dev/null 2>&1 || true; true"); err != nil {
+		LogWarn("No se pudo confirmar detencion de stress-ng en " + srvName + ": " + err.Error())
 	}
 
 	LogInfo("Simulacion de carga detenida en " + srvName)

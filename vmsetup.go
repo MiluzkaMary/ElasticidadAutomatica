@@ -111,6 +111,7 @@ func CreateBalancerVM(lb *LoadBalancer) error {
 	configMu.Lock()
 	lb.IP = realIP
 	configMu.Unlock()
+	ForgetHostKeyForIP(realIP)
 	if err := SaveConfig(configPath); err != nil {
 		return failLoadBalancer(lb, err, "error guardando IP definitiva")
 	}
@@ -165,6 +166,7 @@ func CreateBalancerVM(lb *LoadBalancer) error {
 	configMu.Lock()
 	lb.IP = realIP
 	configMu.Unlock()
+	ForgetHostKeyForIP(realIP)
 	if err := SaveConfig(configPath); err != nil {
 		return failLoadBalancer(lb, err, "error guardando IP final post-snapshot")
 	}
@@ -277,6 +279,7 @@ func CreateServerVM(srv *Server, lb *LoadBalancer) error {
 	configMu.Lock()
 	srv.IP = realIP
 	configMu.Unlock()
+	ForgetHostKeyForIP(realIP)
 	if err := SaveConfig(configPath); err != nil {
 		return failServer(srv, err, "error guardando IP definitiva")
 	}

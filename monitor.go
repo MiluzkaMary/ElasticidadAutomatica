@@ -16,6 +16,14 @@ func StartMonitor() {
 			sampleSeconds, evalSeconds := getMonitorIntervals()
 			time.Sleep(time.Duration(sampleSeconds) * time.Second)
 
+			scalingMu.Lock()
+			scaling := scalingInProgress
+			scalingMu.Unlock()
+			if scaling {
+				fmt.Printf("[MONITOR] Scaling en progreso, se omite muestreo de CPU en esta iteracion\n")
+				continue
+			}
+
 			targets := getReadyServerTargets()
 			maxSamples := evalSeconds / sampleSeconds
 			if maxSamples < 1 {
@@ -123,7 +131,7 @@ func getReadyServerTargets() []monitorTarget {
 		lb := &cfg.LoadBalancers[lbIndex]
 		for srvIndex := range lb.Servers {
 			srv := &lb.Servers[srvIndex]
-			if srv.Status != StatusReady {
+			if srv.Status != StatusReady && srv.Status != StatusUnreachable {
 				continue
 			}
 			targets = append(targets, monitorTarget{
@@ -164,9 +172,14 @@ func pollServerCPU(lbIndex, serverIndex int, serverID, serverName, serverIP stri
 	fmt.Printf("[MONITOR] %s: CPU=%.2f%% (History len=%d, will keep max=%d)\n", serverName, cpuValue, getServerCPUHistoryLength(serverID), maxSamples)
 
 	configMu.Lock()
+	statusRecovered := false
 	if lbIndex < len(cfg.LoadBalancers) && serverIndex < len(cfg.LoadBalancers[lbIndex].Servers) {
 		srv := &cfg.LoadBalancers[lbIndex].Servers[serverIndex]
-		if srv.ID == serverID && srv.Status == StatusReady {
+		if srv.ID == serverID && (srv.Status == StatusReady || srv.Status == StatusUnreachable) {
+			if srv.Status == StatusUnreachable {
+				srv.Status = StatusReady
+				statusRecovered = true
+			}
 			srv.CPUHistory = append(srv.CPUHistory, cpuValue)
 			if len(srv.CPUHistory) > maxSamples {
 				srv.CPUHistory = srv.CPUHistory[len(srv.CPUHistory)-maxSamples:]
@@ -177,11 +190,24 @@ func pollServerCPU(lbIndex, serverIndex int, serverID, serverName, serverIP stri
 		}
 	}
 	configMu.Unlock()
+
+	if statusRecovered {
+		_ = SaveConfig(configPath)
+		LogInfo("servidor " + serverName + " recuperado por monitor SSH, marcado READY")
+	}
 }
 
 func registerMonitorFailure(lbIndex, serverIndex int, serverID, serverName string, failureCounts map[string]int) {
+	scalingMu.Lock()
+	scaling := scalingInProgress
+	scalingMu.Unlock()
+	if scaling {
+		fmt.Printf("[MONITOR] %s: fallo SSH durante scaling, no penaliza estado\n", serverName)
+		return
+	}
+
 	failureCounts[serverID]++
-	if failureCounts[serverID] < 3 {
+	if failureCounts[serverID] < 6 {
 		return
 	}
 

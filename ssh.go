@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -39,7 +40,7 @@ func NewSSHClient(ip string) (*ssh.Client, error) {
 		User:            "root",
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
-		Timeout:         15 * time.Second,
+		Timeout:         30 * time.Second,
 	}
 
 	addr := net.JoinHostPort(ip, "22")
@@ -109,6 +110,25 @@ func WaitForSSH(ip string, timeoutSeconds int) (*ssh.Client, error) {
 		}
 
 		time.Sleep(5 * time.Second)
+	}
+}
+
+func ForgetHostKeyForIP(ip string) {
+	trimmed := strings.TrimSpace(ip)
+	if trimmed == "" {
+		return
+	}
+
+	cmd := exec.Command("ssh-keygen", "-R", trimmed)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		fmt.Printf("[SSH] Warning: failed cleaning known_hosts entry for %s: %v\n", trimmed, err)
+		return
+	}
+
+	out := strings.TrimSpace(string(output))
+	if out != "" {
+		fmt.Printf("[SSH] known_hosts cleanup for %s:\n%s\n", trimmed, out)
 	}
 }
 
