@@ -1,0 +1,61 @@
+# Executables and binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.so.*
+*.dylib
+gestor.exe
+*.out
+
+# Go build cache
+*.o
+*.a
+*.test
+
+# Dependency directories
+vendor/
+
+# Configuration files with sensitive data
+config.json
+
+# SSH keys and credentials
+.ssh/
+*.pem
+*.key
+id_rsa*
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.sublime-project
+*.sublime-workspace
+*.iml
+
+# Temporary files
+*.tmp
+*.log
+debug-logs/
+*.bak
+
+# Build directories
+dist/
+build/
+bin/
+
+# Environment files
+.env
+.env.local
+*.env
+
+# Mac specific
+.AppleDouble
+.LSOverride

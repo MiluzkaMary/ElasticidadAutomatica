@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CloudManager</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>CloudManager - Panel de Control HAProxy</h1>
+    </header>
+
+    <main class="container">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Balanceadores</h2>
+          <button id="btn-new-balancer" class="btn btn-primary">+ Nuevo Balanceador</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="main-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>IP</th>
+                <th>Estado</th>
+                <th>Binario</th>
+                <th>Servidores</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="balancers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Auto-Scaler</h2>
+          <div class="toggle-row">
+            <label class="switch">
+              <input type="checkbox" id="autoscaler-enabled" />
+              <span class="slider"></span>
+            </label>
+            <span id="autoscaler-state-text">Pausado</span>
+          </div>
+        </div>
+
+        <div class="autoscaler-grid">
+          <label>
+            Umbral superior %
+            <input id="upper-threshold" type="number" step="0.1" />
+          </label>
+          <label>
+            Umbral inferior %
+            <input id="lower-threshold" type="number" step="0.1" />
+          </label>
+          <label>
+            Intervalo muestreo (s)
+            <input id="sample-interval" type="number" min="1" step="1" />
+          </label>
+          <label>
+            Intervalo evaluacion (s)
+            <input id="evaluation-interval" type="number" min="1" step="1" />
+          </label>
+        </div>
+
+        <div class="autoscaler-actions">
+          <button id="btn-save-autoscaler" class="btn btn-primary">Guardar configuracion</button>
+          <span id="scaling-indicator" class="scaling-indicator"></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Log de Eventos</h2>
+        <div id="event-log" class="event-log"></div>
+      </section>
+    </main>
+
+    <div id="modal-overlay" class="modal-overlay hidden">
+      <div class="modal">
+        <h3>Nuevo Balanceador</h3>
+        <label>
+          Selecciona el ejecutable Linux
+          <input id="binary-file" type="file" />
+        </label>
+        <p id="modal-progress" class="modal-progress"></p>
+        <div class="modal-actions">
+          <button id="btn-modal-cancel" class="btn">Cancelar</button>
+          <button id="btn-modal-create" class="btn btn-primary">Crear balanceador</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
